@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "check": "eslint && npx next typegen && npx tsc --noEmit",
+    "test": "cypress run --e2e"
   },
   "dependencies": {
     "next": "16.5.0",
@@ -18,9 +19,14 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "cypress": "^16.5.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
+    "eslint-config-prettier": "^10.1.9",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "allowScripts": {
+    "cypress": true
   }
 }
