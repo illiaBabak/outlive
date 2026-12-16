@@ -1,10 +1,12 @@
-import express, { type Express, type Request, type Response } from "express";
+import 'dotenv/config';
+import express, { type Express, type Request, type Response } from 'express';
+
+const PORT = process.env.PORT;
 
 const app: Express = express();
-const PORT = 3000;
 
-app.get("/", (req: Request, res: Response) => {
-  res.send("Hello from Express.js!");
+app.get('/', (_: Request, res: Response) => {
+  res.send('Hello from Express.js!');
 });
 
 app.listen(PORT, () => {
