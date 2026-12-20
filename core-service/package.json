@@ -6,7 +6,7 @@
   "main": "app.ts",
   "scripts": {
     "dev": "npm run start",
-    "build": "cp .env ./dist/.env && tsc",
+    "build": "tsc",
     "start": "tsx watch src/app.ts",
     "check": "eslint && npx tsc --noEmit"
   },

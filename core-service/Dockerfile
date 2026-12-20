@@ -1,12 +1,26 @@
-FROM node:26-bookworm-slim AS deps
+FROM node:26-bookworm-slim AS builder
+
 WORKDIR /src
+
 COPY package.json package-lock.json ./
+
 RUN npm ci
 
-FROM deps AS builder
 COPY . .
+
 RUN npm run build
 
-FROM builder AS runner
+
+FROM node:26-bookworm-slim AS runner
+
+WORKDIR /src
+
+COPY package.json package-lock.json ./
+
+RUN npm ci --omit=dev && npm cache clean --force
+
 COPY --from=builder /src/dist ./dist
-CMD npm run dev
+
+USER node
+
+CMD ["node", "dist/app.js"]
