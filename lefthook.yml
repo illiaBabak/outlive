@@ -1,0 +1,14 @@
+pre-commit:
+  parallel: true
+  jobs:
+  - name: frontend
+    root: frontend/
+    run: npm run quality
+
+  - name: core-service
+    root: core-service/
+    run: npm run quality
+
+  - name: auth-service
+    root: auth-service/
+    run: composer run quality

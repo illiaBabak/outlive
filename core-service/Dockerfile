@@ -23,4 +23,4 @@ COPY --from=builder /src/dist ./dist
 
 USER node
 
-CMD ["node", "dist/app.js"]
+CMD ["node", "dist/server.js"]

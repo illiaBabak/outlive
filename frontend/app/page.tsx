@@ -1,3 +1,7 @@
 export default function App() {
-  return <div></div>;
+  return (
+    <div>
+      <p></p>
+    </div>
+  );
 }

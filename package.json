@@ -1,0 +1,22 @@
+{
+  "name": "outlive",
+  "version": "1.0.0",
+  "description": "A browser-based cooperative 3D survival sandbox with crafting, base building, real-time multiplayer and a scalable microservice architecture",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/illiaBabak/outlive.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/illiaBabak/outlive/issues"
+  },
+  "homepage": "https://github.com/illiaBabak/outlive#readme",
+  "devDependencies": {
+    "lefthook": "^2.3.3"
+  }
+}

@@ -1,6 +1,6 @@
 export default {
   testEnvironment: 'node',
-  testMatch: ['<rootDir>/tests/**/*.test.ts'],
+  testMatch: ['<rootDir>/src/tests/feature/*.test.ts'],
   extensionsToTreatAsEsm: ['.ts'],
   transform: {},
   testTimeout: 15000,

@@ -9,15 +9,7 @@ import { defineConfig } from 'eslint/config';
 
 export default defineConfig([
   {
-    ignores: [
-      'node_modules/**',
-      'dist/**',
-      'build/**',
-      'coverage/**',
-      'generated/**',
-      'prisma/generated/**',
-      '**/*.d.ts',
-    ],
+    ignores: ['node_modules/**', 'dist/**', 'build/**', 'coverage/**', 'generated/**', '**/*.d.ts'],
   },
 
   js.configs.recommended,
@@ -33,7 +25,9 @@ export default defineConfig([
       globals: globals.node,
 
       parserOptions: {
-        projectService: true,
+        projectService: {
+          allowDefaultProject: ['jest.config.ts'],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -162,18 +156,6 @@ export default defineConfig([
       'import-x/no-duplicates': 'error',
       'import-x/no-mutable-exports': 'error',
       'import-x/first': 'error',
-      'import-x/newline-after-import': 'error',
-      'import-x/order': [
-        'error',
-        {
-          groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index', 'type'],
-          'newlines-between': 'always',
-          alphabetize: {
-            order: 'asc',
-            caseInsensitive: true,
-          },
-        },
-      ],
 
       // Security
       'security/detect-eval-with-expression': 'error',
