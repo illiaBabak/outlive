@@ -11,7 +11,7 @@ FROM deps AS development
 
 EXPOSE 3000
 
-CMD ["./node_modules/.bin/next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
+CMD ["sh", "-c", "npm install && exec ./node_modules/.bin/next dev --hostname 0.0.0.0 --port 3000"]
 
 
 FROM deps AS builder
