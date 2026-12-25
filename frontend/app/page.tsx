@@ -1,13 +1,15 @@
 'use client';
 
+import { usePressedKeys } from '@/hooks/usePressedKeys';
 import {
+  Axis,
   CreateCylinder,
   CreateGround,
   Engine,
-  FreeCamera,
   HemisphericLight,
   Mesh,
   Scene,
+  UniversalCamera,
   Vector3,
 } from '@babylonjs/core';
 import { useEffect, useRef } from 'react';
@@ -15,79 +17,73 @@ import { useEffect, useRef } from 'react';
 const SPEED = 0.04;
 
 export default function App() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<Engine | null>(null);
-  const sceneRef = useRef<Scene | null>(null);
-  const cameraRef = useRef<FreeCamera | null>(null);
-  const lightRef = useRef<HemisphericLight | null>(null);
-  const playerRef = useRef<Mesh | null>(null);
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  const engine = useRef<Engine | null>(null);
+  const scene = useRef<Scene | null>(null);
+  const camera = useRef<UniversalCamera | null>(null);
+  const light = useRef<HemisphericLight | null>(null);
+  const player = useRef<Mesh | null>(null);
 
-  const keys = useRef(new Set());
+  const isPressed = usePressedKeys();
 
   useEffect(() => {
-    if (engineRef.current || sceneRef.current) return;
+    if (engine.current || scene.current) return;
 
-    engineRef.current = new Engine(canvasRef.current);
-    sceneRef.current = new Scene(engineRef.current);
+    canvas.current?.addEventListener('pointerdown', async () => {
+      if (document.pointerLockElement !== canvas.current)
+        await canvas.current?.requestPointerLock();
+    });
 
-    cameraRef.current = new FreeCamera('camera1', new Vector3(0, 5, -10), sceneRef.current);
-    cameraRef.current.setTarget(Vector3.Zero());
-    cameraRef.current.attachControl(canvasRef.current, true);
+    engine.current = new Engine(canvas.current);
+    scene.current = new Scene(engine.current);
 
-    lightRef.current = new HemisphericLight('light1', new Vector3(0, 1, 0), sceneRef.current);
+    light.current = new HemisphericLight('light1', new Vector3(0, 1, 0), scene.current);
+    light.current.intensity = 0.7;
 
-    lightRef.current.intensity = 0.7;
-
-    playerRef.current = CreateCylinder(
+    player.current = CreateCylinder(
       'player1',
       { height: 1.3, diameter: 0.7, tessellation: 24 },
-      sceneRef.current
+      scene.current
     );
+    player.current.position.y = 1;
 
-    playerRef.current.position.y = 1;
+    CreateGround('ground1', { width: 12, height: 12, subdivisions: 2 }, scene.current);
 
-    CreateGround('ground1', { width: 6, height: 6, subdivisions: 2 }, sceneRef.current);
+    camera.current = new UniversalCamera('camera', new Vector3(0, 1.7, 0), scene.current);
+    camera.current.parent = player.current;
+    camera.current.attachControl(canvas.current, true);
 
-    engineRef.current.runRenderLoop(() => {
-      if (playerRef.current) {
-        if (keys.current.has('KeyA')) playerRef.current.position.x -= SPEED;
+    engine.current.runRenderLoop(() => {
+      if (player.current && camera.current) {
+        const forward = camera.current.getDirection(Axis.Z);
+        const right = camera.current.getDirection(Axis.X);
 
-        if (keys.current.has('KeyD')) playerRef.current.position.x += SPEED;
+        forward.y = 0;
+        right.y = 0;
 
-        if (keys.current.has('KeyW')) playerRef.current.position.z += SPEED;
+        forward.normalize();
+        right.normalize();
 
-        if (keys.current.has('KeyS')) playerRef.current.position.z -= SPEED;
+        const direction = Vector3.Zero();
+
+        if (isPressed('KeyA')) direction.subtractInPlace(right);
+        if (isPressed('KeyD')) direction.addInPlace(right);
+        if (isPressed('KeyW')) direction.addInPlace(forward);
+        if (isPressed('KeyS')) direction.subtractInPlace(forward);
+
+        direction.normalize();
+        direction.scaleInPlace(SPEED);
+
+        player.current.position.addInPlace(direction);
       }
 
-      sceneRef.current?.render();
+      scene.current?.render();
     });
-  }, []);
-
-  useEffect(() => {
-    const keyDown = ({ code }: KeyboardEvent) => {
-      keys.current.add(code);
-    };
-
-    const keyUp = ({ code }: KeyboardEvent) => {
-      keys.current.delete(code);
-    };
-
-    const clearKeys = () => keys.current.clear();
-
-    window.addEventListener('keydown', keyDown);
-    window.addEventListener('keyup', keyUp);
-    window.addEventListener('blur', clearKeys);
-
-    return () => {
-      window.removeEventListener('keydown', keyDown);
-      window.removeEventListener('keyup', keyUp);
-      window.removeEventListener('blur', clearKeys);
-    };
-  }, []);
+  }, [isPressed]);
 
   return (
     <div className="w-full min-h-screen">
-      <canvas className="w-full h-full" ref={canvasRef} />
+      <canvas className="w-full h-full" ref={canvas} />
     </div>
   );
 }
