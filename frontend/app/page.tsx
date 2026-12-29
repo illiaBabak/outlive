@@ -7,19 +7,24 @@ import {
   CreateCylinder,
   Engine,
   HemisphericLight,
+  Mesh,
   MeshBuilder,
+  Ray,
   Scene,
   StandardMaterial,
+  TransformNode,
   UniversalCamera,
   Vector3,
 } from '@babylonjs/core';
 import { useEffect, useRef } from 'react';
 
 const DEFAULT_SPEED = 4;
-const GRAVITY = -15;
+const GRAVITY = -11;
 const JUMP_HEIGHT = 7;
 const PLAYER_HEIGHT = 1.3;
-const PLAYER_CAMERA_HEIGHT = PLAYER_HEIGHT - 0.1;
+const PLAYER_DIAMETER = 0.7;
+const PLAYER_HEAD_HEIGHT = PLAYER_HEIGHT / 2 - 0.35;
+const PLAYER_HEAD_HEIGHT_CROUCHING = PLAYER_HEIGHT / 4 - 0.35;
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -38,25 +43,39 @@ export default function App() {
     const engine = new Engine(canvas);
     const scene = new Scene(engine);
 
+    scene.collisionsEnabled = true;
+
     const light = new HemisphericLight('light1', new Vector3(0, 1, 0), scene);
     light.intensity = 0.7;
 
-    const player = CreateCylinder(
-      'player1',
-      { height: PLAYER_HEIGHT, diameter: 0.7, tessellation: 24 },
+    const player = new Mesh('player1', scene);
+    player.position.y = 2;
+    player.ellipsoid = new Vector3(PLAYER_DIAMETER / 2, PLAYER_HEIGHT / 2, PLAYER_DIAMETER / 2);
+
+    const body = CreateCylinder(
+      'body1',
+      {
+        height: PLAYER_HEIGHT,
+        diameter: PLAYER_DIAMETER,
+        tessellation: 24,
+      },
       scene
     );
-    player.position.y = 1;
-    player.visibility = 0;
+    body.parent = player;
+    body.visibility = 1;
 
-    const camera = new UniversalCamera('camera', new Vector3(0, PLAYER_CAMERA_HEIGHT, 0), scene);
-    camera.parent = player;
-    camera.attachControl(canvas, true);
-    camera.inertia = 0;
-    camera.angularSensibility = 500;
+    const headNode = new TransformNode('playerplayer', scene);
+    headNode.parent = player;
+    headNode.position.y = PLAYER_HEAD_HEIGHT;
 
-    const ground = MeshBuilder.CreateBox('ground1', { width: 10, height: 2, depth: 10 }, scene);
+    const firstPersonViewCamera = new UniversalCamera('camera', new Vector3(0, 0, 0), scene);
+    firstPersonViewCamera.parent = headNode;
+    firstPersonViewCamera.attachControl(canvas, true);
+    firstPersonViewCamera.inertia = 0;
+    firstPersonViewCamera.angularSensibility = 500;
 
+    const ground = MeshBuilder.CreateBox('ground1', { width: 16, height: 2, depth: 16 }, scene);
+    ground.checkCollisions = true;
     ground.position.y = -1;
 
     const groundMat = new StandardMaterial('mat', scene);
@@ -65,64 +84,75 @@ export default function App() {
 
     ground.computeWorldMatrix(true);
 
-    const boundingBox = ground.getBoundingInfo().boundingBox;
+    const testBox1 = MeshBuilder.CreateBox('box1', { height: 2, width: 2, depth: 2 }, scene);
+    testBox1.position.y = 1;
+    testBox1.position.x = 4;
+    testBox1.position.z = 4;
+    testBox1.checkCollisions = true;
 
-    const { minimumWorld: min, maximumWorld: max } = boundingBox;
+    const testBox2 = MeshBuilder.CreateBox('box2', { height: 2, width: 2, depth: 2 }, scene);
+    testBox2.position.y = 2.5;
+    testBox2.position.x = -3;
+    testBox2.position.z = -3;
+    testBox2.checkCollisions = true;
 
-    const standingPlayerY = max.y + PLAYER_HEIGHT / 2;
+    const groundRay = new Ray(player.position.clone(), Vector3.Down(), PLAYER_HEIGHT / 2 + 0.05);
 
     let verticalVelocity = 0;
 
     engine.runRenderLoop(() => {
-      if (player && camera && engine) {
-        const deltaTime = engine.getDeltaTime() / 1000;
+      const deltaTime = engine.getDeltaTime() / 1000;
 
-        const forward = camera.getDirection(Axis.Z);
-        const right = camera.getDirection(Axis.X);
+      const forward = firstPersonViewCamera.getDirection(Axis.Z);
+      const right = firstPersonViewCamera.getDirection(Axis.X);
 
-        forward.y = 0;
-        right.y = 0;
+      forward.y = 0;
+      right.y = 0;
 
-        forward.normalize();
-        right.normalize();
+      forward.normalize();
+      right.normalize();
 
-        const direction = Vector3.Zero();
+      const direction = Vector3.Zero();
 
-        let speed = DEFAULT_SPEED;
+      let speed = DEFAULT_SPEED;
 
-        if (isPressed('ShiftLeft')) speed *= 2;
-        if (isPressed('KeyA')) direction.subtractInPlace(right);
-        if (isPressed('KeyD')) direction.addInPlace(right);
-        if (isPressed('KeyW')) direction.addInPlace(forward);
-        if (isPressed('KeyS')) direction.subtractInPlace(forward);
+      if (isPressed('ShiftLeft')) speed *= 2;
+      if (isPressed('KeyA')) direction.subtractInPlace(right);
+      if (isPressed('KeyD')) direction.addInPlace(right);
+      if (isPressed('KeyW')) direction.addInPlace(forward);
+      if (isPressed('KeyS')) direction.subtractInPlace(forward);
 
-        direction.normalize();
-        direction.scaleInPlace(speed * deltaTime);
+      direction.normalize();
 
-        player.position.addInPlace(direction);
+      verticalVelocity += GRAVITY * deltaTime;
 
-        const prevPlayerY = player.position.y;
+      const movement = new Vector3(
+        direction.x * speed * deltaTime,
+        verticalVelocity * deltaTime,
+        direction.z * speed * deltaTime
+      );
 
-        verticalVelocity += GRAVITY * deltaTime;
-        player.position.y += verticalVelocity * deltaTime;
+      player.moveWithCollisions(movement);
 
-        const isAboveGround =
-          player.position.x >= min.x &&
-          player.position.x <= max.x &&
-          player.position.z >= min.z &&
-          player.position.z <= max.z;
+      groundRay.origin.copyFrom(player.position);
 
-        const isLanding =
-          isAboveGround && prevPlayerY >= standingPlayerY && player.position.y <= standingPlayerY;
+      const pickingInfo = scene.pickWithRay(
+        groundRay,
+        (mesh) => mesh !== player && mesh.checkCollisions
+      );
 
-        if (isLanding) {
-          player.position.y = standingPlayerY;
-          verticalVelocity = 0;
-        }
+      const isGrounded = pickingInfo?.hit === true && verticalVelocity <= 0;
 
-        if (isLanding && isPressed('Space')) {
-          verticalVelocity = JUMP_HEIGHT;
-        }
+      if (isGrounded) verticalVelocity = 0;
+
+      if (isPressed('Space') && isGrounded) verticalVelocity = JUMP_HEIGHT;
+
+      if (isPressed('CapsLock')) {
+        body.scaling.y = 0.5;
+        firstPersonViewCamera.position.y = PLAYER_HEAD_HEIGHT_CROUCHING;
+      } else {
+        body.scaling.y = 1;
+        firstPersonViewCamera.position.y = PLAYER_HEAD_HEIGHT;
       }
 
       scene.render();

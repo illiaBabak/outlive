@@ -4,7 +4,10 @@ export const usePressedKeys = () => {
   const keys = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    const keyDown = ({ code }: KeyboardEvent) => keys.current.add(code);
+    const keyDown = ({ code }: KeyboardEvent) => {
+      console.log('Key', code);
+      keys.current.add(code);
+    };
 
     const keyUp = ({ code }: KeyboardEvent) => keys.current.delete(code);
 
