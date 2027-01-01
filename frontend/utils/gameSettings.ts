@@ -1,3 +1,34 @@
-// type GameSettings = {};
+type GameSettings = {
+  DEFAULT_SPEED: number;
+  GRAVITY: number;
+  JUMP_HEIGHT: number;
+  PLAYER_HEIGHT: number;
+  PLAYER_DIAMETER: number;
+  PLAYER_RADIUS: number;
+  PLAYER_HEAD_HEIGHT: number;
+  PLAYER_HEAD_HEIGHT_CROUCHING: number;
+  CROUCH_OFFSET: number;
+  DEBUG_MODE: boolean;
+  FPS_LOCK_FOR_PHYSIC: number;
+};
 
-// export const GAME_SETTINGS: GameSettings = {};
+const PLAYER_HEIGHT = 1.3;
+const PLAYER_DIAMETER = 0.7;
+const PLAYER_RADIUS = PLAYER_DIAMETER / 2;
+
+export const GAME_SETTINGS = {
+  DEFAULT_SPEED: 4,
+  GRAVITY: -15,
+  JUMP_HEIGHT: 8,
+
+  PLAYER_HEIGHT,
+  PLAYER_DIAMETER,
+  PLAYER_RADIUS,
+
+  PLAYER_HEAD_HEIGHT: PLAYER_HEIGHT / 2 - PLAYER_RADIUS,
+  PLAYER_HEAD_HEIGHT_CROUCHING: PLAYER_HEIGHT / 4 - PLAYER_RADIUS,
+  CROUCH_OFFSET: -PLAYER_HEIGHT / 4,
+
+  DEBUG_MODE: false,
+  FPS_LOCK_FOR_PHYSIC: 1 / 60,
+} as const satisfies GameSettings;

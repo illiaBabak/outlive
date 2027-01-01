@@ -1,6 +1,7 @@
 'use client';
 
 import { usePressedKeys } from '@/hooks/usePressedKeys';
+import { GAME_SETTINGS } from '@/utils/gameSettings';
 import {
   Axis,
   Color3,
@@ -25,16 +26,18 @@ import {
 import HavokPhysics from '@babylonjs/havok';
 import { useEffect, useRef } from 'react';
 
-const DEFAULT_SPEED = 4;
-const GRAVITY = -15;
-const JUMP_HEIGHT = 8;
-const PLAYER_HEIGHT = 1.3;
-const PLAYER_DIAMETER = 0.7;
-const PLAYER_HEAD_HEIGHT = PLAYER_HEIGHT / 2 - 0.35;
-const PLAYER_HEAD_HEIGHT_CROUCHING = PLAYER_HEIGHT / 4 - 0.35;
-const CROUCH_OFFSET = -PLAYER_HEIGHT / 4;
-const DEBUG_COLLIDER = true;
-const FPS_LOCK_FOR_PHYSIC = 1 / 60; // 60 fps for physic, not for render
+const {
+  PLAYER_DIAMETER,
+  PLAYER_HEAD_HEIGHT,
+  PLAYER_HEAD_HEIGHT_CROUCHING,
+  PLAYER_HEIGHT,
+  DEBUG_MODE,
+  DEFAULT_SPEED,
+  GRAVITY,
+  JUMP_HEIGHT,
+  FPS_LOCK_FOR_PHYSIC,
+  CROUCH_OFFSET,
+} = GAME_SETTINGS;
 
 const playerSize = { height: PLAYER_HEIGHT, diameter: PLAYER_DIAMETER, tessellation: 24 };
 
@@ -59,7 +62,7 @@ const renderMap = (scene: Scene) => {
   }
 };
 
-const setLight = (scene: Scene) => {
+const renderLight = (scene: Scene) => {
   const light = new HemisphericLight('light1', new Vector3(0, 1, 0), scene);
   light.intensity = 0.7;
 };
@@ -110,7 +113,7 @@ export default function App() {
 
       scene.enablePhysics(new Vector3(0, GRAVITY, 0), new HavokPlugin(true, havok));
 
-      setLight(scene);
+      renderLight(scene);
       renderMap(scene);
 
       const root = new TransformNode('playerRoot', scene);
@@ -119,9 +122,9 @@ export default function App() {
       const player = CreateCylinder('player1', playerSize, scene);
       player.parent = root;
       player.visibility = 0.2;
-      player.showBoundingBox = true;
+      player.showBoundingBox = DEBUG_MODE;
 
-      const spaceToCheckPossibleCrouch = MeshBuilder.CreateBox(
+      const spaceToCrouch = MeshBuilder.CreateBox(
         'spaceToCheck',
         {
           width: PLAYER_DIAMETER,
@@ -131,12 +134,13 @@ export default function App() {
         scene
       );
 
-      spaceToCheckPossibleCrouch.parent = root;
-      spaceToCheckPossibleCrouch.position.y = PLAYER_HEIGHT / 2 - PLAYER_DIAMETER / 4;
+      spaceToCrouch.parent = root;
+      spaceToCrouch.position.y = PLAYER_HEIGHT / 2 - PLAYER_DIAMETER / 4;
 
-      const t = new StandardMaterial('t', scene);
-      t.diffuseColor = new Color3(0.9, 1, 0);
-      spaceToCheckPossibleCrouch.material = t;
+      const debugSpaceToCrouchMaterial = new StandardMaterial('t', scene);
+      debugSpaceToCrouchMaterial.diffuseColor = new Color3(0.9, 1, 0);
+      spaceToCrouch.material = debugSpaceToCrouchMaterial;
+      spaceToCrouch.visibility = DEBUG_MODE ? 1 : 0;
 
       const shape = new PhysicsShapeConvexHull(player, scene);
 
@@ -160,13 +164,13 @@ export default function App() {
         shape.dispose();
       };
 
-      if (DEBUG_COLLIDER) renderDebugHull(player, scene);
+      if (DEBUG_MODE) renderDebugHull(player, scene);
 
       const headNode = new TransformNode('playerplayer', scene);
       headNode.parent = root;
       headNode.position.y = PLAYER_HEAD_HEIGHT;
 
-      const firstPersonViewCamera = new UniversalCamera('camera', new Vector3(3, 0, 0), scene);
+      const firstPersonViewCamera = new UniversalCamera('camera', new Vector3(0, 0, 0), scene);
       firstPersonViewCamera.parent = headNode;
       firstPersonViewCamera.attachControl(canvas, true);
       firstPersonViewCamera.inertia = 0;
@@ -225,9 +229,9 @@ export default function App() {
 
         const isAvailableToStandUp = scene.meshes.some(
           (mesh) =>
-            mesh !== spaceToCheckPossibleCrouch &&
+            mesh !== spaceToCrouch &&
             mesh.checkCollisions &&
-            mesh.intersectsMesh(spaceToCheckPossibleCrouch, true)
+            mesh.intersectsMesh(spaceToCrouch, true)
         );
 
         const crouching =
