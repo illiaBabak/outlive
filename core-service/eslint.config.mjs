@@ -26,7 +26,7 @@ export default defineConfig([
 
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['jest.config.ts'],
+          allowDefaultProject: ['jest.config.ts', 'prisma.config.ts'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

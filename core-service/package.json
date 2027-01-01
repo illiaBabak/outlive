@@ -11,11 +11,20 @@
     "check": "eslint && npx tsc --noEmit",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest --detectOpenHandles",
     "format": "prettier --write .",
-    "quality": "eslint && npx tsc --noEmit && npm run format && npm run test && npm run build"
+    "quality": "eslint && npx tsc --noEmit && npm run format && npm run test && npm run build",
+    "contract:emit": "prisma contract emit"
   },
   "dependencies": {
+    "@prisma/orm-family-sql": "^8.0.1",
+    "@prisma/orm-framework": "^8.0.1",
+    "@prisma/orm-postgres": "^8.0.1",
+    "@prisma/orm-target-postgres": "^8.0.1",
+    "@prisma/orm-toolchain": "^8.0.1",
+    "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9",
     "tsx": "^4.23.13"
   },
   "devDependencies": {
@@ -33,6 +42,7 @@
     "globals": "^17.15.0",
     "jest": "^30.5.2",
     "prettier": "^3.10.3",
+    "prisma": "^8.0.2",
     "supertest": "^7.3.2",
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.74.0"
